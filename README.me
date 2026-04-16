@@ -1,0 +1,57 @@
+GDS-YOLO/
+├── README.me                # 架構說明
+├── main.py                  # 主程式：呼叫 train 或 val 邏輯，並串接模組及整體 Pipeline。
+├── requirements.txt         # 系統的依賴套件。
+├── data/
+│   ├── images/              # 存放 HRIPCB 原始圖片 (train/val)
+│   ├── labels/              # 存放 YOLO 格式的 txt 標籤檔
+│   └── hripcb.yaml          # 數據集設定檔：告訴 YOLO 圖片位置、有哪幾類瑕疵。
+├── models/
+│   ├── GDS-YOLO.yaml        # 核心設定檔：定義 Backbone、安插 GAM 與 Dysample。
+│   ├── yolo.py              # YOLO 的網路建構器 (讀取 yaml 並組裝模組)。
+│   └── common.py            # 核心模組庫：global_attn, dysample, SimAM 等 Class 。
+└── utils/
+    ├── loss.py              # 定義 Loss 計算邏輯 (CIoU, BCE)。
+    ├── metrics.py           # 計算 mAP@0.5, mAP@0.5:0.95 及FPS的邏輯。
+    └── dataloaders.py       # 負責讀取圖片、進行 Mosaic 等資料增強。
+
+global_attn      # 全局注意力模組，在SPPF層輸出後插入以強化全局背景感知、Concat拼接層後插入以抑制特徵融合後的雜訊。
+dysample         # Dysample 動態上採樣模組，實現內容感知（Content-aware）的高效清晰上採樣，避免空間損失。
+SimAM.      # 利用能量函數，在不增加模型參數量與推理延遲的情況下提純特徵，使目標邊界框（Bounding Box）更加精確。
+
+[ GDS-YOLO: PCB Defect Detection Architecture ]
+
+         +---------------------------------------------+
+         |             Input (PCB Image)               |
+         +---------------------------------------------+
+                        |
+         +---------------------------------------------+
+         |        Backbone (CSPDarknet - Feature Ext.) |
+         |  [P3: Fine]  [P4: Mid]  [P5: Global+SPPF]   |
+         +---------------------------------------------+
+                        |                 |
+                        v         (Step 1: Context Filter)
+                  +-----------------------------------+
+                  |      GAM (Global Attention)       |
+                  |   (Suppress PCB Background Noise)  |
+                  +-----------------------------------+
+                        |                 |
+         +---------------------------------------------+
+         |        Neck (Information Processing)        |
+         |  1. [Dysample] <--- (Dynamic Upsampling)    |
+         |  2. [Concat]   <--- (Feature Fusion)        |
+         |  3. [GAM 2]    <--- (Refine Fusion Info)    |
+         +---------------------------------------------+
+                        |
+         +---------------------------------------------+
+         |        Head (Prediction & Decision)         |
+         |  (A) P3-Head      (B) P4-Head     (C) P5-Head|
+         |         |              |               |    |
+         |      [SimAM]        [SimAM]         [SimAM] |
+         |   (Refine Box)   (Refine Box)    (Refine Box)|
+         +---------------------------------------------+
+                        |
+         +---------------------------------------------+
+         |          Detect (Classes & Boxes)           |
+         |  (e.g., Mousebite, Short, Open Circuit)     |
+         +---------------------------------------------+

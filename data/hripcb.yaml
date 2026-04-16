@@ -1,0 +1,14 @@
+path: /path/to/HRIPCB
+train: images/train
+val: images/val
+
+nc: 6
+names:
+  [
+    "short",
+    "spur",
+    "missing_hole",
+    "mouse_bite",
+    "open_circuit",
+    "spurious_copper",
+  ]

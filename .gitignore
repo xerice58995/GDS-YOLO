@@ -1,0 +1,17 @@
+# 權重檔
+*.pt
+*.onnx
+
+# 訓練結果與日誌
+runs/
+PCB_Project/
+*.log
+
+# 數據集 (假設你的數據放在 datasets 資料夾)
+datasets/
+data/*.zip
+
+# Python 環境
+__pycache__/
+.venv/
+.DS_Store
